@@ -82,7 +82,26 @@ tic-tac-toe-BE/
 │  │  Storage     │   │  Match Engine    │            │            │
 │  │  (JSONB)     │◄──│  (tic_tac_toe)   │            │            │
 │  │              │   │  10 ticks/sec    │◄───────────┘            │
-│  │  player_stats│   │                  │                         │
+│  │  player_stats│   │ ```
+tic-tac-toe-BE/
+├── main.go                  # Plugin entry point — registers all hooks and handlers
+├── auth/
+│   └── hooks.go             # AfterAuthenticateEmail: initializes player stats for new users
+├── match/
+│   ├── match.go             # MatchHandler: implements Nakama's 7-method match interface
+│   ├── state.go             # GameState, MoveMessage, GameOverMessage structs + constants
+│   └── logic.go             # Pure game logic: ValidateMove, ApplyMove, CheckWinner, ApplyTimeout
+├── rpc/
+│   ├── find_match.go        # MatchmakerMatched hook: creates a match when 2 players are paired
+│   └── leaderboard.go       # get_leaderboard RPC: top 10 + caller's rank
+├── storage/
+│   └── game_storage.go      # UpdateStatsAfterGame: read-modify-write player stats
+├── docker-compose.yml       # plugin-builder + nakama services
+└── build/
+    └── nakama-plugin.so     # Compiled plugin (loaded by Nakama at startup)
+```
+
+                 │                         │
 │  └──────────────┘   └──────────┬───────┘                         │
 │                                │                                  │
 └────────────────────────────────┼──────────────────────────────────┘
