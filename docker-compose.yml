@@ -1,0 +1,33 @@
+services:
+  plugin-builder:
+    image: heroiclabs/nakama-pluginbuilder:latest
+    volumes:
+      - .:/backend
+    working_dir: /backend
+    entrypoint: go build --trimpath -buildmode=plugin -o ./build/nakama-plugin.so .
+
+  nakama:
+    image: heroiclabs/nakama:latest
+    depends_on:
+      plugin-builder:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    entrypoint:
+      - "/bin/sh"
+      - "-ecx"
+      - |
+        /nakama/nakama migrate up --database.address ${DB_ADDRESS} &&
+        exec /nakama/nakama \
+          --name nakama1 \
+          --database.address ${DB_ADDRESS} \
+          --logger.level DEBUG \
+          --session.token_expiry_sec 7200 \
+          --runtime.path /nakama/data/modules
+    volumes:
+      - ./build:/nakama/data/modules
+    restart: unless-stopped
+    ports:
+      - "7349:7349"   # client port (real-time)
+      - "7350:7350"   # HTTP API
+      - "7351:7351"   # admin console
